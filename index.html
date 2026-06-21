@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Fórmulas Panaderas</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Fullscreen Login View -->
+    <div id="login-view" class="login-overlay" style="display: none;">
+        <div class="login-card glass-card">
+            <div class="login-header">
+                <i class="fa-solid fa-wheat-awn login-logo-icon"></i>
+                <h2>MasaMadre</h2>
+                <p>Calculadora de Fórmulas Panaderas</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-username">Usuario</label>
+                    <div class="input-icon-wrapper">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input type="text" id="login-username" required placeholder="Ingrese su usuario">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Contraseña</label>
+                    <div class="input-icon-wrapper">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input type="password" id="login-password" required placeholder="Ingrese su contraseña">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión
+                </button>
+            </form>
+            <div id="login-error" class="login-error-message" style="display: none;">
+                <i class="fa-solid fa-circle-exclamation"></i> <span id="login-error-text">Usuario o contraseña incorrectos.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" style="display: none;">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <i class="fa-solid fa-wheat-awn logo-icon"></i>
+                <h2>MasaMadre</h2>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-link active" id="btn-nav-recipes" onclick="switchView('recipes-view')">
+                    <i class="fa-solid fa-book-open"></i> Recetas
+                </a>
+                <a href="#" class="nav-link" id="btn-nav-ingredients" onclick="switchView('ingredients-view')">
+                    <i class="fa-solid fa-carrot"></i> Ingredientes
+                </a>
+                <a href="#" class="nav-link" id="btn-nav-new-recipe" onclick="openNewRecipeForm()">
+                    <i class="fa-solid fa-plus"></i> Nueva Receta
+                </a>
+            </nav>
+
+            <!-- User profile (shown only when authenticated) -->
+            <div class="user-profile-badge" id="user-profile-badge" style="display: none;">
+                <div class="user-info">
+                    <i class="fa-solid fa-circle-user profile-icon"></i>
+                    <div class="user-details">
+                        <span class="user-name" id="logged-username">Usuario</span>
+                        <span class="user-role" id="logged-role">Rol</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button class="btn-change-password" id="btn-change-password-icon" onclick="openChangePasswordModal()" title="Cambiar Contraseña" style="display: none;">
+                        <i class="fa-solid fa-key"></i>
+                    </button>
+                    <button class="btn-logout" onclick="handleLogout()" title="Cerrar Sesión">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>Calculadora Panadera &copy; 2026</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1 id="view-title">Recetas de Pan</h1>
+                    <p id="view-subtitle">Gestiona tus fórmulas y calcula los pesos exactos de tus masas</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btn-header-action" onclick="openNewRecipeForm()">
+                        <i class="fa-solid fa-plus"></i> Nueva Receta
+                    </button>
+                </div>
+            </header>
+
+            <!-- Notifications Container -->
+            <div id="notification-container" class="notification-container"></div>
+
+            <!-- VIEW: Recipes Grid -->
+            <section id="recipes-view" class="content-view active">
+                <div class="search-bar-container">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="recipe-search" placeholder="Buscar recetas por nombre..." oninput="filterRecipes()">
+                </div>
+                <div class="recipes-grid" id="recipes-grid">
+                    <!-- Recipe cards loaded dynamically -->
+                    <div class="loading-spinner">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Cargando recetas...
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: Calculator -->
+            <section id="calculator-view" class="content-view">
+                <div class="view-actions-top">
+                    <button class="btn btn-secondary btn-icon-only" onclick="switchView('recipes-view')">
+                        <i class="fa-solid fa-arrow-left"></i> Volver a Recetas
+                    </button>
+                    <div class="action-buttons-group">
+                        <button class="btn btn-secondary" id="btn-edit-calcrecipe">
+                            <i class="fa-solid fa-pen-to-square"></i> Editar Receta
+                        </button>
+                    </div>
+                </div>
+
+                <div class="calculator-layout">
+                    <!-- Calculator Sidebar / Inputs -->
+                    <div class="calc-control-panel">
+                        <div class="card glass-card">
+                            <h3>Parámetros de Producción</h3>
+                            <p class="card-subtitle">Define las cantidades deseadas para recalcular la fórmula</p>
+                            
+                            <div class="form-group">
+                                <label for="calc-panes">Cantidad de Panes</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="calc-panes" value="7" min="1" oninput="recalculateDough('panes')">
+                                    <span class="input-unit">uds</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="calc-paston">Peso del Pastón (por unidad)</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="calc-paston" value="250" min="1" oninput="recalculateDough('paston')">
+                                    <span class="input-unit">gr</span>
+                                </div>
+                            </div>
+
+                            <div class="divider"><span>O</span></div>
+
+                            <div class="form-group">
+                                <label for="calc-masa-total">Masa Total Deseada</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="calc-masa-total" value="1750" min="1" oninput="recalculateDough('total')">
+                                    <span class="input-unit">gr</span>
+                                </div>
+                            </div>
+
+                            <div class="calc-factor-box">
+                                <span class="label">Factor Panadero (Fp)</span>
+                                <span class="value" id="calc-fp-value">10.917</span>
+                            </div>
+                        </div>
+
+                        <!-- Process Params Card -->
+                        <div class="card glass-card process-params-card">
+                            <h3>Parámetros del Proceso</h3>
+                            <div class="process-grid">
+                                <div class="process-item">
+                                    <i class="fa-solid fa-hourglass-start icon"></i>
+                                    <div class="details">
+                                        <span class="title">Fermentación Inicial (FI)</span>
+                                        <span class="value" id="proc-fi">0 min</span>
+                                    </div>
+                                </div>
+                                <div class="process-item">
+                                    <i class="fa-solid fa-hourglass-end icon"></i>
+                                    <div class="details">
+                                        <span class="title">Fermentación Final (FF)</span>
+                                        <span class="value" id="proc-ff">60 min</span>
+                                    </div>
+                                </div>
+                                <div class="process-item">
+                                    <i class="fa-solid fa-clock icon"></i>
+                                    <div class="details">
+                                        <span class="title">Descanso en Mesa</span>
+                                        <span class="value" id="proc-descanso">15 min</span>
+                                    </div>
+                                </div>
+                                <div class="process-item">
+                                    <i class="fa-solid fa-temperature-high icon"></i>
+                                    <div class="details">
+                                        <span class="title">Horneado</span>
+                                        <span class="value" id="proc-horno">200°C x 25 min</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="process-full-item">
+                                <i class="fa-solid fa-scissors icon"></i>
+                                <div class="details">
+                                    <span class="title">Barniz y Corte</span>
+                                    <span class="value" id="proc-barniz-corte">Cortes diagonales con hojilla + vapor</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculator Formula Table -->
+                    <div class="calc-table-panel">
+                        <div class="card glass-card table-card">
+                            <div class="table-header-custom" style="flex-wrap: wrap; gap: 1rem;">
+                                <div>
+                                    <h3 style="margin-bottom: 0.25rem;">Fórmula Panadera Calculada</h3>
+                                    <span class="badge" id="calc-recipe-name">Pan Italiano</span>
+                                </div>
+                                <div class="table-column-toggles">
+                                    <label class="toggle-control">
+                                        <input type="checkbox" id="toggle-pct" onchange="toggleTableColumn('pct')">
+                                        <span>% Panadero</span>
+                                    </label>
+                                    <label class="toggle-control">
+                                        <input type="checkbox" id="toggle-cost" onchange="toggleTableColumn('cost')">
+                                        <span>Costo</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="custom-table hide-pct hide-cost" id="calculator-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ingrediente</th>
+                                            <th class="text-right">% Panadero</th>
+                                            <th class="text-right">Peso (gramos)</th>
+                                            <th class="text-right">Costo Estimado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="calculator-table-body">
+                                        <!-- Table rows loaded dynamically -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="total-row">
+                                            <td>Total Fórmula</td>
+                                            <td class="text-right" id="total-pct">160.30%</td>
+                                            <td class="text-right font-bold" id="total-gr">1,750 g</td>
+                                            <td class="text-right font-bold text-success" id="total-cost">$396.83</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: Recipe Form (Create/Edit) -->
+            <section id="recipe-form-view" class="content-view">
+                <div class="view-actions-top">
+                    <button class="btn btn-secondary btn-icon-only" onclick="cancelRecipeForm()">
+                        <i class="fa-solid fa-xmark"></i> Cancelar
+                    </button>
+                </div>
+
+                <div class="card glass-card form-container-card">
+                    <h2 id="form-recipe-title">Nueva Receta</h2>
+                    <p class="card-subtitle">Registra una nueva fórmula panadera y define sus parámetros de proceso</p>
+
+                    <form id="recipe-form" onsubmit="saveRecipe(event)">
+                        <input type="hidden" id="form-recipe-id">
+                        
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="form-recipe-nombre">Nombre de la Receta *</label>
+                                <input type="text" id="form-recipe-nombre" required placeholder="Ej: Pan de Masa Madre, Baguette...">
+                            </div>
+                            <div class="form-group">
+                                <label for="form-recipe-descripcion">Descripción corta</label>
+                                <input type="text" id="form-recipe-descripcion" placeholder="Ej: Receta tradicional corteza crujiente">
+                            </div>
+                        </div>
+
+                        <div class="section-subtitle">Tiempos y Horneado</div>
+                        
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="form-recipe-fi">Fermentación Inicial (FI)</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="form-recipe-fi" min="0" placeholder="0">
+                                    <span class="input-unit">min</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="form-recipe-ff">Fermentación Final (FF)</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="form-recipe-ff" min="0" placeholder="60">
+                                    <span class="input-unit">min</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="form-recipe-descanso">Descanso en Mesa</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="form-recipe-descanso" min="0" placeholder="15">
+                                    <span class="input-unit">min</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="form-recipe-temp">Temperatura de Horno</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="form-recipe-temp" min="0" placeholder="200">
+                                    <span class="input-unit">°C</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="form-recipe-tiempo-horno">Tiempo de Horneado</label>
+                                <div class="input-number-wrapper">
+                                    <input type="number" id="form-recipe-tiempo-horno" min="0" placeholder="25">
+                                    <span class="input-unit">min</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="form-recipe-barniz">Barniz y/o Corte</label>
+                            <input type="text" id="form-recipe-barniz" placeholder="Ej: Cortes diagonales, vapor, barnizado huevo...">
+                        </div>
+
+                        <div class="section-subtitle-with-action">
+                            <span>Ingredientes y Porcentajes (%) *</span>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="addIngredientRow()">
+                                <i class="fa-solid fa-plus"></i> Agregar Ingrediente
+                            </button>
+                        </div>
+                        <p class="field-hint">Nota: En la fórmula panadera, la Harina de Trigo (o mezcla de harinas) sirve de base y debe sumar el 100%. Los demás ingredientes se expresan como porcentaje relativo a la harina.</p>
+
+                        <div class="ingredients-list-editor" id="ingredients-editor-container">
+                            <!-- Rows will be added dynamically -->
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" onclick="cancelRecipeForm()">Cancelar</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> Guardar Receta
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW: Ingredients Management -->
+            <section id="ingredients-view" class="content-view">
+                <div class="search-bar-container">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="ingredient-search" placeholder="Buscar ingredientes..." oninput="filterIngredients()">
+                    <button class="btn btn-primary" onclick="openNewIngredientModal()">
+                        <i class="fa-solid fa-plus"></i> Nuevo Ingrediente
+                    </button>
+                </div>
+                
+                <div class="card glass-card table-card">
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Nombre del Ingrediente</th>
+                                    <th class="text-right">Costo por Gramo</th>
+                                    <th>Comentarios / Formato</th>
+                                    <th class="text-center" style="width: 120px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ingredients-table-body">
+                                <!-- Ingredients loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: Add/Edit Ingredient -->
+    <div id="ingredient-modal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h3 id="ingredient-modal-title">Nuevo Ingrediente</h3>
+                <button class="btn-close" onclick="closeIngredientModal()">&times;</button>
+            </div>
+            <form id="ingredient-form" onsubmit="saveIngredient(event)">
+                <input type="hidden" id="form-ing-id">
+                <div class="form-group">
+                    <label for="form-ing-nombre">Nombre del Ingrediente *</label>
+                    <input type="text" id="form-ing-nombre" required placeholder="Ej: Harina de Centeno, Mantequilla...">
+                </div>
+                <div class="form-group">
+                    <label for="form-ing-costo">Costo por Gramo *</label>
+                    <div class="input-number-wrapper">
+                        <input type="number" id="form-ing-costo" step="0.0001" min="0" required placeholder="0.0000">
+                        <span class="input-unit">$</span>
+                    </div>
+                    <span class="field-hint">Ingrese el costo por gramo (ej: 0.20 o 4.60) para calcular el costo de la receta.</span>
+                </div>
+                <div class="form-group">
+                    <label for="form-ing-comentarios">Comentarios o Formato</label>
+                    <input type="text" id="form-ing-comentarios" placeholder="Ej: Formato bolsa 5 Kg, Marca X...">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeIngredientModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- MODAL: Change Password -->
+    <div id="change-password-modal" class="modal-overlay">
+        <div class="modal-content glass-card" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Cambiar Contraseña</h3>
+                <button class="btn-close" onclick="closeChangePasswordModal()">&times;</button>
+            </div>
+            <form id="change-password-form" onsubmit="handleChangePassword(event)">
+                <div class="form-group">
+                    <label for="form-pwd-current">Contraseña Actual *</label>
+                    <input type="password" id="form-pwd-current" required placeholder="Ingrese su contraseña actual">
+                </div>
+                <div class="form-group">
+                    <label for="form-pwd-new">Nueva Contraseña *</label>
+                    <input type="password" id="form-pwd-new" required placeholder="Ingrese su nueva contraseña">
+                </div>
+                <div class="form-group">
+                    <label for="form-pwd-confirm">Confirmar Nueva Contraseña *</label>
+                    <input type="password" id="form-pwd-confirm" required placeholder="Confirme su nueva contraseña">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeChangePasswordModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
